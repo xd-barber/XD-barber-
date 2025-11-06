@@ -1,0 +1,287 @@
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Phone, MapPin, MessageCircle, Star } from "lucide-react";
+
+// XD Barber - Single-file React app (Tailwind CSS assumed)
+// Default export at bottom: XDBarberApp
+
+const SERVICES = [
+  { id: "corte", title: "Corte", price: 45, desc: "Corte clássico e moderno" },
+  { id: "barba", title: "Barba", price: 35, desc: "Barba com navalha e finalização" },
+  { id: "combo", title: "Corte + Barba", price: 70, desc: "Melhor custo-benefício" },
+  { id: "sobrancelha", title: "Sobrancelha", price: 15, desc: "Acabamento e design" },
+];
+
+function Header() {
+  return (
+    <header className="fixed w-full z-40 bg-gradient-to-b from-black/70 via-black/50 to-transparent backdrop-blur-md">
+      <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-yellow-600 to-yellow-400 flex items-center justify-center text-black font-bold">XD</div>
+          <div>
+            <h1 className="text-white font-semibold">XD Barber</h1>
+            <p className="text-xs text-gray-300">Estilo, tradição e cuidado</p>
+          </div>
+        </div>
+        <nav className="hidden md:flex gap-6 text-gray-200">
+          <a href="#services" className="hover:text-white">Serviços</a>
+          <a href="#booking" className="hover:text-white">Agendamento</a>
+          <a href="#gallery" className="hover:text-white">Galeria</a>
+          <a href="#contact" className="hover:text-white">Contato</a>
+        </nav>
+        <a href="#booking" className="hidden md:inline-block bg-yellow-500 text-black px-4 py-2 rounded-2xl font-medium">Agende</a>
+      </div>
+    </header>
+  );
+}
+
+function Hero() {
+  return (
+    <section className="min-h-[60vh] flex items-center" style={{ background: 'linear-gradient(90deg,#0f172a, #061024)' }}>
+      <div className="max-w-6xl mx-auto px-6 py-24 flex flex-col md:flex-row items-center gap-10">
+        <motion.div initial={{ x: -50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.6 }} className="flex-1">
+          <h2 className="text-4xl md:text-5xl font-extrabold text-white">XD Barber — Estilo, tradição e cuidado em cada corte</h2>
+          <p className="mt-4 text-gray-300 max-w-xl">Cortes modernos e clássicos, acabamento com navalha e produtos premium. Ambiente acolhedor e equipe experiente.</p>
+          <div className="mt-6 flex gap-4">
+            <a href="#booking" className="bg-yellow-500 text-black font-semibold px-5 py-3 rounded-2xl">Agende seu horário</a>
+            <a href="#contact" className="border border-gray-600 text-gray-200 px-5 py-3 rounded-2xl">Fale conosco</a>
+          </div>
+          <div className="mt-6 flex items-center gap-4 text-gray-300">
+            <Phone className="w-5 h-5" /> <span>(11) 9****-****</span>
+            <MapPin className="w-5 h-5 ml-4" /> <span>Rua Exemplo, 123 - Bairro</span>
+          </div>
+        </motion.div>
+        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6 }} className="flex-1">
+          <div className="w-full rounded-2xl overflow-hidden shadow-2xl">
+            <img src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=example" alt="barbearia" className="w-full h-80 object-cover" />
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+function Services() {
+  return (
+    <section id="services" className="max-w-6xl mx-auto px-6 py-16">
+      <h3 className="text-2xl font-bold text-white mb-6">Serviços</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+        {SERVICES.map((s) => (
+          <div key={s.id} className="bg-gray-900/60 p-5 rounded-2xl border border-gray-800">
+            <h4 className="font-semibold text-white">{s.title}</h4>
+            <p className="text-sm text-gray-300 mt-2">{s.desc}</p>
+            <div className="mt-4 flex items-center justify-between">
+              <span className="text-yellow-400 font-bold">R${s.price}</span>
+              <a href="#booking" className="text-sm bg-white/10 px-3 py-1 rounded-full">Agendar</a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function BookingForm() {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [service, setService] = useState(SERVICES[0].id);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [success, setSuccess] = useState(null);
+  const [appointments, setAppointments] = useState([]);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("xd_appointments");
+    if (saved) setAppointments(JSON.parse(saved));
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("xd_appointments", JSON.stringify(appointments));
+  }, [appointments]);
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!name || !phone || !date || !time) {
+      setSuccess({ ok: false, message: "Preencha todos os campos." });
+      return;
+    }
+    const dt = new Date(`${date}T${time}`);
+    if (isNaN(dt.getTime())) {
+      setSuccess({ ok: false, message: "Data/hora inválida." });
+      return;
+    }
+    const appt = { id: Date.now(), name, phone, service, date, time };
+    setAppointments((s) => [appt, ...s]);
+    setName("");
+    setPhone("");
+    setDate("");
+    setTime("");
+    setService(SERVICES[0].id);
+    setSuccess({ ok: true, message: "Agendamento confirmado!" });
+  }
+
+  function cancelAppointment(id) {
+    setAppointments((s) => s.filter((a) => a.id !== id));
+  }
+
+  return (
+    <section id="booking" className="max-w-4xl mx-auto px-6 py-16">
+      <h3 className="text-2xl font-bold text-white mb-6">Agendamento Online</h3>
+      <div className="bg-gray-900/60 p-6 rounded-2xl border border-gray-800">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome completo" className="p-3 rounded-lg bg-black/40 text-white" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Telefone (WhatsApp)" className="p-3 rounded-lg bg-black/40 text-white" />
+
+          <select value={service} onChange={(e) => setService(e.target.value)} className="p-3 rounded-lg bg-black/40 text-white">
+            {SERVICES.map((s) => (
+              <option key={s.id} value={s.id}>{`${s.title} — R$${s.price}`}</option>
+            ))}
+          </select>
+
+          <div className="flex gap-2">
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="p-3 rounded-lg bg-black/40 text-white w-1/2" />
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="p-3 rounded-lg bg-black/40 text-white w-1/2" />
+          </div>
+
+          <div className="md:col-span-2 flex items-center gap-3">
+            <button className="bg-yellow-500 text-black px-6 py-3 rounded-2xl font-semibold">Confirmar Agendamento</button>
+            {success && (
+              <div className={`px-4 py-2 rounded ${success.ok ? "bg-green-800 text-green-200" : "bg-red-800 text-red-200"}`}>{success.message}</div>
+            )}
+          </div>
+        </form>
+
+        <div className="mt-6">
+          <h4 className="text-lg font-semibold text-white">Próximos agendamentos</h4>
+          <div className="mt-3 space-y-3">
+            {appointments.length === 0 && <div className="text-gray-400">Nenhum agendamento.</div>}
+            {appointments.map((a) => (
+              <div key={a.id} className="flex items-center justify-between bg-black/30 p-3 rounded-lg">
+                <div>
+                  <div className="font-semibold text-white">{a.name} — {SERVICES.find(s=>s.id===a.service)?.title}</div>
+                  <div className="text-sm text-gray-300">{a.date} às {a.time} — {a.phone}</div>
+                </div>
+                <button onClick={() => cancelAppointment(a.id)} className="text-sm bg-white/10 px-3 py-1 rounded">Cancelar</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Gallery() {
+  const IMAGES = Array.from({ length: 6 }).map((_, i) => `https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=pic${i}`);
+  return (
+    <section id="gallery" className="max-w-6xl mx-auto px-6 py-16">
+      <h3 className="text-2xl font-bold text-white mb-6">Galeria</h3>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        {IMAGES.map((src, idx) => (
+          <div key={idx} className="rounded-2xl overflow-hidden">
+            <img src={src} alt={`corte-${idx}`} className="w-full h-48 object-cover" />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Testimonials() {
+  const items = [
+    { name: "Rafael", text: "Melhor barbearia da cidade! Atendimento nota 10.", stars: 5 },
+    { name: "Carlos", text: "Corte impecável e ambiente confortável.", stars: 5 },
+    { name: "João", text: "Recomendo para quem quer qualidade e pontualidade.", stars: 4 },
+  ];
+  return (
+    <section className="max-w-6xl mx-auto px-6 py-12">
+      <h3 className="text-2xl font-bold text-white mb-6">Depoimentos</h3>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {items.map((t, i) => (
+          <div key={i} className="bg-gray-900/60 p-5 rounded-2xl border border-gray-800">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center text-white">{t.name[0]}</div>
+              <div>
+                <div className="font-semibold text-white">{t.name}</div>
+                <div className="flex items-center gap-1 text-yellow-400">
+                  {Array.from({ length: t.stars }).map((_, i) => <Star key={i} className="w-4 h-4" />)}
+                </div>
+              </div>
+            </div>
+            <p className="mt-4 text-gray-300">{t.text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Contact() {
+  return (
+    <section id="contact" className="max-w-6xl mx-auto px-6 py-16">
+      <h3 className="text-2xl font-bold text-white mb-6">Localização & Contato</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-gray-900/60 p-5 rounded-2xl border border-gray-800">
+          <h4 className="font-semibold text-white">Endereço</h4>
+          <p className="text-gray-300 mt-2">Rua Exemplo, 123 — Centro</p>
+          <div className="mt-4 flex items-center gap-3 text-gray-300">
+            <Phone className="w-5 h-5" /> <a href="https://wa.me/551199999999" className="underline">(11) 9****-**** (WhatsApp)</a>
+          </div>
+          <div className="mt-4">
+            <iframe title="map" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3656.000000000!2d-46.6333!3d-23.5505!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x94ce59b5example!2sBarbearia!5e0!3m2!1spt-BR!2sbr!4v0000000000" className="w-full h-56 rounded-2xl border-0" />
+          </div>
+        </div>
+
+        <div className="bg-gray-900/60 p-5 rounded-2xl border border-gray-800">
+          <h4 className="font-semibold text-white">Redes Sociais</h4>
+          <div className="mt-3 space-y-2 text-gray-300">
+            <div>Instagram: <a className="underline" href="#">@xdbarber</a></div>
+            <div>Facebook: <a className="underline" href="#">/xdbarber</a></div>
+            <div>Email: contato@xdbarber.com</div>
+          </div>
+          <h4 className="mt-6 font-semibold text-white">Mensagem rápida</h4>
+          <form className="mt-3 flex flex-col gap-3">
+            <input placeholder="Seu nome" className="p-3 rounded bg-black/40 text-white" />
+            <input placeholder="Sua mensagem" className="p-3 rounded bg-black/40 text-white" />
+            <button className="bg-yellow-500 text-black px-4 py-2 rounded-2xl">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FloatingWhatsApp() {
+  return (
+    <a href="https://wa.me/551199999999" target="_blank" rel="noreferrer" className="fixed bottom-6 right-6 z-50">
+      <div className="w-14 h-14 rounded-full bg-green-500 flex items-center justify-center shadow-2xl text-white font-bold">WA</div>
+    </a>
+  );
+}
+
+export default function XDBarberApp() {
+  useEffect(() => {
+    document.body.classList.add("bg-[#05060a]");
+    document.body.classList.add("text-gray-100");
+    return () => {
+      document.body.classList.remove("bg-[#05060a]");
+      document.body.classList.remove("text-gray-100");
+    };
+  }, []);
+
+  return (
+    <div>
+      <Header />
+      <main className="pt-20">
+        <Hero />
+        <Services />
+        <BookingForm />
+        <Gallery />
+        <Testimonials />
+        <Contact />
+      </main>
+      <footer className="mt-10 py-6 text-center text-gray-400">© {new Date().getFullYear()} XD Barber — Todos os direitos reservados</footer>
+      <FloatingWhatsApp />
+    </div>
+  );
+}
